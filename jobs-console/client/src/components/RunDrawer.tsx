@@ -1,13 +1,12 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { Run } from '../../../shared/domain/types';
-import { hasAnsi, parseAnsi, stripAnsi, type AnsiSegment, type AnsiStyle } from '../../../shared/domain/ansi';
 import { dur, durLive, fmtStart } from '../../../shared/domain/format';
 import { elapsedSec, runningIndex, splitName, taskStates } from '../model/rowView';
 import { causeGroups, lastRunSec, schedule, spanSec, tasksHead, ticks, type ScheduledTask } from '../model/runDetail';
-import { useTaskLog } from '../hooks/useTaskLog';
 import { useTabActiveRef } from '../hooks/useTabActive';
 import { TitleLink } from './TitleLink';
 import { CopyButton } from './CopyButton';
+import { TaskLog } from './TaskLog';
 import './drawer.css';
 
 const RESULT_ROOT = { succeeded: 'Succeeded', failed: 'Failed', cancelled: 'Cancelled', partial: 'Partially succeeded' } as const;
@@ -151,71 +150,6 @@ function Gantt({ run, rows, total, isSel, onPick }: {
         {links.paths.map((p, k) => <path key={k} d={p.d} className={p.f ? 'f' : undefined} markerEnd={p.f ? 'url(#dr-arrf)' : 'url(#dr-arr)'} />)}
       </svg>
     </div>
-  );
-}
-
-function LogLine({ line }: { line: string }) {
-  const cls = /ERROR|Traceback|Exception|failed:/.test(line) ? 'err' : /WARN/.test(line) ? 'warn' : /complete|done$/.test(line) ? 'ok' : '';
-  const m = /^(\d\d:\d\d:\d\d) (.*)$/.exec(line);
-  const rest = m ? (m[2] ?? '') : line;
-  const body = (
-    <>
-      {m && <><span className="ts">{m[1]}</span> </>}
-      {rest.split(/(\[[A-Za-z_]+\])/).map((part, i) => (i % 2 ? <span key={i} className="tag">{part}</span> : part))}
-    </>
-  );
-  return cls ? <span className={cls}>{body}</span> : body;
-}
-
-/** One log line written with ANSI colours (e.g. an IPython traceback from Databricks), in the terminal's own colours. */
-function AnsiLine({ segments }: { segments: AnsiSegment[] }) {
-  return (
-    <>
-      {segments.map((s, i) => {
-        const style: CSSProperties = {};
-        if (s.fg) style.color = s.fg;
-        if (s.bg) style.background = s.bg;
-        if (s.bold) style.fontWeight = 600;
-        if (s.italic) style.fontStyle = 'italic';
-        if (s.underline) style.textDecoration = 'underline';
-        return Object.keys(style).length ? <span key={i} style={style}>{s.text}</span> : s.text;
-      })}
-    </>
-  );
-}
-
-/** Log lines, CRs dropped; lines with ANSI escapes parsed into styled segments, carrying style across lines like a terminal. */
-function logLines(text: string): { plain: string; segments?: AnsiSegment[] }[] {
-  let carry: AnsiStyle = {};
-  return text.split('\n').map((raw) => {
-    const line = raw.replace(/\r/g, '');
-    if (!hasAnsi(line) && !Object.keys(carry).length) return { plain: line };
-    const { segments, end } = parseAnsi(line, carry);
-    carry = end;
-    return { plain: stripAnsi(line), segments };
-  });
-}
-
-function TaskLog({ runId, task, hint, failed, nonce, url }: { runId: number; task: string; hint?: string; failed: boolean; nonce: number; url?: string }) {
-  const log = useTaskLog(runId, task, hint, nonce);
-  const ref = useRef<HTMLDivElement>(null);
-  const text = log.state === 'ready' ? log.text : '';
-  const lines = useMemo(() => (text ? logLines(text) : []), [text]);
-  useLayoutEffect(() => {
-    if (failed && log.state === 'ready' && ref.current) ref.current.scrollTop = ref.current.scrollHeight;
-  }, [failed, log.state]);
-  return (
-    <>
-      <div className="logh">
-        <b>Log</b>
-        <span>{log.state === 'loading' ? 'loading' : log.state === 'error' ? 'not available' : `${lines.length} lines${failed ? ', ends at the error' : ''}`}</span>
-        {text && <CopyButton value={stripAnsi(text.replace(/\r/g, ''))} label="log" />}
-        {url && <a className="r" href={url} target="_blank" rel="noopener noreferrer" title="Open this run in Databricks for the full output and driver logs">open full log ↗</a>}
-      </div>
-      <div className="log" ref={ref}>
-        {log.state === 'error' ? 'log not available' : lines.map((l, i) => <div key={i}>{l.segments ? <AnsiLine segments={l.segments} /> : <LogLine line={l.plain} />}</div>)}
-      </div>
-    </>
   );
 }
 

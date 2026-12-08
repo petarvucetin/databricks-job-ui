@@ -128,14 +128,14 @@
 .dr .kv .mono { font-family: var(--mono); font-size: 12.5px; white-space: pre; }
 .dr .kv .path { font-family: var(--mono); font-size: 12.5px; color: var(--blue); text-decoration: underline; text-decoration-color: #b9cfea; text-underline-offset: 3px; }
 
-.dr .logh { display: flex; align-items: baseline; gap: 12px; margin: 14px 0 6px 0; font-size: 12.5px; color: var(--ink-3); }
-.dr .logh b { color: var(--ink); font-weight: 500; }
-.dr .logh .r { margin-left: auto; color: var(--blue); text-decoration: none; }
-.dr .logh a.r:hover { text-decoration: underline; }
-.dr .log { font-family: var(--mono); font-size: 11.5px; line-height: 1.5; background: #fbf7f1; border: 1px solid var(--rule); border-radius: 6px; padding: 8px 12px; max-height: 300px; overflow: auto; color: var(--ink-2); white-space: pre-wrap; overflow-wrap: anywhere; }
-.dr .log > div { min-height: 1.5em; }
-.dr .log .ts { color: #b3a894; }
-.dr .log .tag { color: #7a6f63; }
-.dr .log .err { color: var(--red); background: var(--wash-red); display: inline-block; width: 100%; font-size: inherit; border: 0; padding: 0; max-width: none; }
-.dr .log .warn { color: #9a5f05; }
-.dr .log .ok { color: var(--green); }
+.dr .logh, .td-side .logh { display: flex; align-items: baseline; gap: 12px; margin: 14px 0 6px 0; font-size: 12.5px; color: var(--ink-3); }
+.dr .logh b, .td-side .logh b { color: var(--ink); font-weight: 500; }
+.dr .logh .r, .td-side .logh .r { margin-left: auto; color: var(--blue); text-decoration: none; }
+.dr .logh a.r:hover, .td-side .logh a.r:hover { text-decoration: underline; }
+.dr .log, .td-side .log { font-family: var(--mono); font-size: 11.5px; line-height: 1.5; background: #fbf7f1; border: 1px solid var(--rule); border-radius: 6px; padding: 8px 12px; max-height: 300px; overflow: auto; color: var(--ink-2); white-space: pre-wrap; overflow-wrap: anywhere; }
+.dr .log > div, .td-side .log > div { min-height: 1.5em; }
+.dr .log .ts, .td-side .log .ts { color: #b3a894; }
+.dr .log .tag, .td-side .log .tag { color: #7a6f63; }
+.dr .log .err, .td-side .log .err { color: var(--red); background: var(--wash-red); display: inline-block; width: 100%; font-size: inherit; border: 0; padding: 0; max-width: none; }
+.dr .log .warn, .td-side .log .warn { color: #9a5f05; }
+.dr .log .ok, .td-side .log .ok { color: var(--green); }
