@@ -20,7 +20,7 @@ Read it from the data the app already reads (Jobs API and system tables) and sho
 
 ## UI
 
-1. Run history title: `average queued Xm Ys` over the runs with a known value (hidden when none). A history box gets a purple (`--purple`) underline when queued more than 60 s; its hover text says `queued Xm Ys` when above 0.
+1. Run history title: `average queued Xm Ys` over the runs with a known value (hidden when none, or when the average is 0). A history box gets a purple (`--purple`) underline when queued more than 60 s; its hover text says `queued Xm Ys` when above 0.
 2. Run drawer, Run panel: a purple `queued` bar under this run / last run / usual, only when known.
 3. Task durations: a strip under the chart, "Queued before the run", same x positions, bars where above 0, hover `date · queued Xm Ys`; hidden when no shown run has a value. A point on the strip opens nothing.
 
