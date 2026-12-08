@@ -25,6 +25,8 @@
 .td-grid { stroke: var(--rule); stroke-width: 1; }
 .td-pt { cursor: pointer; }
 .td-hit { fill: transparent; }
+.td-queue { fill: var(--purple); }
+.td-plot text.td-queue-t { fill: var(--purple); font-weight: 600; }
 .td-sel { fill: none; stroke: var(--ink); stroke-width: 1.5; }
 .td-x { fill: none; stroke: var(--red); stroke-width: 2; }
 .td-tip { position: fixed; z-index: 20; pointer-events: none; max-width: 340px; padding: 5px 9px; border-radius: 6px; background: var(--ink); color: #fff; font-size: 12px; overflow-wrap: anywhere; }

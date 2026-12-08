@@ -243,7 +243,7 @@ export function RunDrawer({ run, history, nowMs, loadedAt, onClose, refresh }: {
   const states = taskStates(run, elapsed);
   const { prefix, rest } = splitName(run.name);
   const last = lastRunSec(run, history);
-  const max = Math.max(elapsed, last, run.usualSec, 1);
+  const max = Math.max(elapsed, last, run.usualSec, run.queuedSec ?? 0, 1);
   const pct = (s: number) => `${Math.round((100 * s) / max)}%`;
   const groups = causeGroups(run);
   const nCauses = groups.length;
@@ -361,6 +361,11 @@ export function RunDrawer({ run, history, nowMs, loadedAt, onClose, refresh }: {
                 <span>this run</span><div className="barx"><i className={`now${nowCls}`} style={{ width: pct(elapsed) }} /></div><span className="num">{elapsed ? dur(elapsed) : '0s'}</span>
                 <span>last run</span><div className="barx"><i style={{ width: pct(last) }} /></div><span className="num">{dur(last)}</span>
                 <span>usual</span><div className="barx"><i style={{ width: pct(run.usualSec) }} /></div><span className="num">{dur(run.usualSec)}</span>
+                {run.queuedSec !== undefined && (
+                  <>
+                    <span className="q">queued</span><div className="barx"><i className="q" style={{ width: pct(run.queuedSec) }} /></div><span className="num q">{dur(run.queuedSec)}</span>
+                  </>
+                )}
               </div>
             </Panel>
             <Panel k="Tasks" v={tasksHead(run, elapsed)} r={run.failed.length > 1 ? `${nCauses} ${nCauses > 1 ? 'causes' : 'cause'}` : undefined} open>

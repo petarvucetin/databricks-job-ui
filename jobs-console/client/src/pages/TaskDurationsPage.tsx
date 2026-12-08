@@ -23,6 +23,9 @@ const STEPS = [1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600, 7200, 14
 const PLOT_H = 430;
 const LEFT = 64;
 const PAD = 8;
+/** Queue strip under the plot: where its bars stand, below PLOT_H, and how tall the longest is. */
+const QUEUE_BASE = 100;
+const QUEUE_H = 56;
 
 const tickLabel = (sec: number) => (sec ? dur(sec).replace(/ 00[ms]$/, '') : '0');
 
@@ -78,8 +81,21 @@ function Chart({ chart, colour, focus, fit, selected, onPick }: {
   const timed = new Set(labelled.map(({ r }) => dayLabel(r.startTime).full)).size < labelled.length;
   // The highlighted task is drawn last, on top.
   const order = [...tasks].sort((a, b) => Number(a.key === focus) - Number(b.key === focus));
+  // The queue strip: only when a shown run has a figure.
+  const strip = runs.some((r) => r.queuedSec !== undefined);
+  const queueMax = runs.reduce((m, r) => Math.max(m, r.queuedSec ?? 0), 1);
+  const queueTop = STEPS.find((s) => s >= queueMax) ?? Math.ceil(queueMax / 86400) * 86400;
+  const queueY = (sec: number) => PLOT_H + QUEUE_BASE - (sec / queueTop) * QUEUE_H;
+  const barW = Math.max(2, Math.min(10, (width - LEFT) / Math.max(1, n) - 2));
+  const labelY = PLOT_H + (strip ? QUEUE_BASE + 22 : 22);
 
   const onMove = (e: MouseEvent) => {
+    const bar = e.target instanceof Element ? e.target.closest<SVGElement>('[data-queue]') : null;
+    const waited = bar ? runs.find((r) => r.id === Number(bar.dataset.queue)) : undefined;
+    if (waited?.queuedSec) {
+      setTip({ x: Math.min(e.clientX + 12, window.innerWidth - 360), y: e.clientY + 14, text: `${fmtStart(waited.startTime)} · queued ${dur(waited.queuedSec)}` });
+      return;
+    }
     const at = pointAt(e);
     const task = at && tasks[at.task];
     const run = at && runs.find((r) => r.id === at.runId);
@@ -102,7 +118,7 @@ function Chart({ chart, colour, focus, fit, selected, onPick }: {
 
   return (
     <div className="td-plot" ref={box}>
-      <svg width={width} height={PLOT_H + 30} role="img" aria-label="Task durations by run" onMouseMove={onMove} onMouseLeave={() => setTip(null)} onClick={onClick}>
+      <svg width={width} height={labelY + 8} role="img" aria-label="Task durations by run" onMouseMove={onMove} onMouseLeave={() => setTip(null)} onClick={onClick}>
         <defs>
           <clipPath id={clip}><rect x={LEFT} y={0} width={Math.max(0, width - LEFT)} height={PLOT_H + 6} /></clipPath>
         </defs>
@@ -113,8 +129,25 @@ function Chart({ chart, colour, focus, fit, selected, onPick }: {
           </g>
         ))}
         {labelled.map(({ r, i }) => (
-          <text key={r.id} x={Math.min(x(i), width - (timed ? 38 : 22))} y={PLOT_H + 22} textAnchor="middle">{timed ? fmtStart(r.startTime) : dayLabel(r.startTime).full}</text>
+          <text key={r.id} x={Math.min(x(i), width - (timed ? 38 : 22))} y={labelY} textAnchor="middle">{timed ? fmtStart(r.startTime) : dayLabel(r.startTime).full}</text>
         ))}
+        {strip && (
+          <g>
+            <text className="td-queue-t" x={LEFT} y={PLOT_H + 30}>Queued before the run</text>
+            {[0, queueTop].map((v) => (
+              <g key={v}>
+                <line className="td-grid" x1={LEFT} x2={width} y1={queueY(v)} y2={queueY(v)} />
+                <text x={LEFT - 8} y={queueY(v) + 4} textAnchor="end">{tickLabel(v)}</text>
+              </g>
+            ))}
+            {runs.map((r, i) => (r.queuedSec ? (
+              <g key={r.id} data-queue={r.id}>
+                <rect className="td-queue" x={x(i) - barW / 2} y={Math.min(queueY(r.queuedSec), queueY(0) - 2)} width={barW} height={Math.max(2, queueY(0) - queueY(r.queuedSec))} rx={2} />
+                <rect className="td-hit" x={x(i) - Math.max(barW, 8) / 2} y={queueY(queueTop)} width={Math.max(barW, 8)} height={QUEUE_H} />
+              </g>
+            ) : null))}
+          </g>
+        )}
         {order.map((task) => {
           const index = tasks.indexOf(task);
           const slot = colour.get(task.key) ?? index;

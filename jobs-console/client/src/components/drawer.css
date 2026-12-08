@@ -73,6 +73,8 @@
 .dr .cmp .barx i.now.green { background: #7fc9a9; }
 .dr .cmp .barx i.now.grey { background: #a99c8b; }
 .dr .cmp .num { text-align: right; font-variant-numeric: tabular-nums; color: var(--ink); }
+.dr .cmp .barx i.q { background: var(--purple); }
+.dr .cmp span.q { color: var(--purple); }
 
 .dr .tasks { display: grid; grid-template-columns: repeat(auto-fill, 9px); gap: 3px; max-width: 640px; }
 .dr .tasks i { width: 9px; height: 9px; border-radius: 2px; background: #bfe0cf; }

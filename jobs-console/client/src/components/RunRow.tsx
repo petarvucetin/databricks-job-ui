@@ -4,7 +4,7 @@ import { dur, fmtStart } from '../../../shared/domain/format';
 import {
   elapsedSec, progress, splitName, statBlock, taskStates,
 } from '../model/rowView';
-import { ROW_HISTORY_MAX, dayTime, durShort, durationRange, historyStats, visibleHistory } from '../model/history';
+import { QUEUE_MARK_SEC, ROW_HISTORY_MAX, averageQueued, dayTime, durShort, durationRange, historyStats, visibleHistory } from '../model/history';
 import { TitleLink } from './TitleLink';
 import { CopyButton } from './CopyButton';
 import { useTaskDurationsLink } from '../hooks/useTaskDurationsLink';
@@ -63,6 +63,11 @@ export function RunRow({ run, history, nowMs, loadedAt, asOf, selected, onSelect
   const hist = visibleHistory(allHist, ROW_HISTORY_MAX);
   const stats = historyStats(allHist, run.live);
   const range = durationRange(allHist);
+  const avgQueued = averageQueued(allHist);
+  /** A history box's queue mark and hover text, from the run's queue time. */
+  const queueMark = (r: Run) => (r.queuedSec !== undefined && r.queuedSec > QUEUE_MARK_SEC ? ' waited' : '');
+  const queueText = (r: Run) => (r.queuedSec ? `queued ${dur(r.queuedSec)}` : undefined);
+  const withQueue = (label: string, r: Run) => (r.queuedSec ? `${label}, ${queueText(r)}` : label);
   const openDrawer = (id: number) => (e: MouseEvent) => {
     e.stopPropagation();
     const how: OpenHow = e.ctrlKey || e.metaKey ? (e.shiftKey ? 'tab' : 'stack') : 'open';
@@ -129,6 +134,7 @@ export function RunRow({ run, history, nowMs, loadedAt, asOf, selected, onSelect
             <span className="rr-n">{nRuns}</span>
             <span className="rr-avg-t" data-c="14">average <em>{stat.average}</em></span>
             {range && <span className="rr-avg-t rr-range">min <em>{dur(range.min)}</em> max <em>{dur(range.max)}</em></span>}
+            {avgQueued !== null && <span className="rr-avg-t rr-queued">average queued <em>{dur(avgQueued)}</em></span>}
           </button>
           {openTasks && (
             <button type="button" className="rr-tasks" onClick={(e) => { e.stopPropagation(); openTasks(run.name); }}>Task durations →</button>
@@ -145,8 +151,9 @@ export function RunRow({ run, history, nowMs, loadedAt, asOf, selected, onSelect
             <span key={h.id} className="rh-wrap">
               <button
                 type="button"
-                className={`rh ${h.result ?? ''}${isOpen(h.id) ? ' pick' : ''}`}
-                aria-label={`${fmtStart(h.startTime)}, ${RESULT_LABEL[h.result ?? 'failed']}, ${dur(h.durationSec)}`}
+                className={`rh ${h.result ?? ''}${queueMark(h)}${isOpen(h.id) ? ' pick' : ''}`}
+                aria-label={withQueue(`${fmtStart(h.startTime)}, ${RESULT_LABEL[h.result ?? 'failed']}, ${dur(h.durationSec)}`, h)}
+                title={queueText(h)}
                 aria-haspopup="dialog"
                 onClick={openDrawer(h.id)}
               >
@@ -159,8 +166,9 @@ export function RunRow({ run, history, nowMs, loadedAt, asOf, selected, onSelect
             <span className="rh-wrap">
               <button
                 type="button"
-                className={`rh now ${run.type}${isOpen(run.id) ? ' pick' : ''}`}
-                aria-label={`${fmtStart(run.startTime)}, running now`}
+                className={`rh now ${run.type}${queueMark(run)}${isOpen(run.id) ? ' pick' : ''}`}
+                aria-label={withQueue(`${fmtStart(run.startTime)}, running now`, run)}
+                title={queueText(run)}
                 aria-haspopup="dialog"
                 onClick={openDrawer(run.id)}
                 data-c="16"

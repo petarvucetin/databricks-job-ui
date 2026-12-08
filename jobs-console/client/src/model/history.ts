@@ -46,6 +46,15 @@ export function durationRange(runs: Run[]): { min: number; max: number } | null 
   return ds.length ? { min: Math.min(...ds), max: Math.max(...ds) } : null;
 }
 
+/** A run waiting longer than this is marked on its history box. */
+export const QUEUE_MARK_SEC = 60;
+
+/** Average queue time over the runs that have a figure; null when none has one (unknown is not zero). */
+export function averageQueued(runs: Run[]): number | null {
+  const known = runs.flatMap((r) => (r.queuedSec === undefined ? [] : [r.queuedSec]));
+  return known.length ? Math.round(known.reduce((a, b) => a + b, 0) / known.length) : null;
+}
+
 export type HistoryStat ={ key: 'failed' | 'slow' | 'ok' | 'cancelled' | 'partial' | 'running'; n: number };
 
 /** How a job's runs in the window went, for the Run history title: failed, slow (finished over its average), ok, cancelled, partial, running; zero counts left out. */
