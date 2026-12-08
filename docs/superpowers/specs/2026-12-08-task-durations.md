@@ -1,6 +1,6 @@
 # Task durations over time
 
-Status: waiting for approval. Mockup: `docs/design/mockups/task-durations.html`.
+Status: approved 2026-12-08 and built. Mockup: `docs/design/mockups/task-durations.html`.
 
 ## Intent
 
