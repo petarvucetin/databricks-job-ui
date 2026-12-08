@@ -116,6 +116,14 @@ const isLive = (d: Draft): boolean => d.kind === 'running' || d.kind === 'retryi
 
 const toCause = (c: CauseSpec): Cause => ({ label: c.label, code: c.code, detail: c.detail });
 
+/** Queue time of a mock job run: most never waited, some seconds, a few minutes. From the id, so no random draws move. */
+function queuedOf(id: number): number {
+  const h = Math.imul(id, 2654435761) >>> 0;
+  const bucket = h % 100;
+  if (bucket < 70) return 0;
+  return bucket < 85 ? 5 + ((h >>> 8) % 50) : 70 + ((h >>> 8) % 830);
+}
+
 export function generateRuns(tzOffsetMin: number = DEFAULT_TZ_OFFSET_MIN): RunsResponse {
   const drafts: Draft[] = [];
   let id = 0;
@@ -264,6 +272,7 @@ export function generateRuns(tzOffsetMin: number = DEFAULT_TZ_OFFSET_MIN): RunsR
       cause: toCause(d.cause),
       startTime: minuteToMs(d.startMin, tzOffsetMin),
       durationSec: d.total,
+      ...(d.type === 'job' && d.kind !== 'queued' ? { queuedSec: queuedOf(d.id) } : {}),
       usualSec: d.usual,
       ntasks: d.ntasks,
       failed,

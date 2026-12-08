@@ -59,6 +59,8 @@ export interface Run {
   startTime: number;
   /** Elapsed so far for live runs, total otherwise; 0 while queued. */
   durationSec: number;
+  /** Seconds a job run waited in the queue. Absent = unknown (never 0); pipelines have none. */
+  queuedSec?: number;
   /** Average duration of this job. */
   usualSec: number;
   ntasks: number;

@@ -81,7 +81,7 @@ describe('sweep with run history', () => {
     expect(res.runs.map((r) => r.id)).toContain(9001);
     expect(seen.find((p) => p.from_ts)?.from_ts).toBe(new Date(NOW - 30 * 86_400_000).toISOString());
     const rec = session.finish({ status: 200, body: res });
-    expect(rec.calls.filter((c) => c.method === 'executeStatement')).toHaveLength(5);
+    expect(rec.calls.filter((c) => c.method === 'executeStatement')).toHaveLength(6);
     expect(rec.probe).toEqual({ ok: true, workspaceId: '42' });
   });
 });

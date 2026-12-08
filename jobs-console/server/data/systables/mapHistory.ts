@@ -10,14 +10,16 @@ import type { SqlRow } from './sql';
 export type { SqlRow } from './sql';
 
 /**
- * The four history queries' answers (queries.ts), as runSql returns them. `tasks` / `deps` absent: that query failed, and
- * the job runs come without task detail (no `tasks`; ntasks from whichever of the two was read, else 0).
+ * The history queries' answers (queries.ts), as runSql returns them. `tasks` / `deps` absent: that query failed, and
+ * the job runs come without task detail (no `tasks`; ntasks from whichever of the two was read, else 0). `queue` absent:
+ * no queue times.
  */
 export interface HistoryRows {
   runs: SqlRow[];
   tasks?: SqlRow[];
   deps?: SqlRow[];
   updates: SqlRow[];
+  queue?: SqlRow[];
 }
 
 /** result_state of job_run_timeline / job_task_run_timeline. Anything else maps as failed, like the API path. */
@@ -151,6 +153,12 @@ export function historyDrafts(rows: HistoryRows, items: Item[], host: string, _m
   const ntasksOf = (jobId: string, runId: string) =>
     rows.tasks ? new Set((tasksOf.get(`${jobId}|${runId}`) ?? []).map((t) => t.first.task_key ?? '')).size : (jobTaskCount.get(jobId) ?? 0);
 
+  // NULL (not recorded) stays out of the map: unknown, not zero.
+  const queued = new Map((rows.queue ?? []).flatMap((q): [string, number][] => {
+    const sec = q.queued_sec ? Number(q.queued_sec) : NaN;
+    return Number.isFinite(sec) ? [[`${q.job_id ?? ''}|${q.run_id ?? ''}`, Math.max(0, Math.round(sec))]] : [];
+  }));
+
   const out: Draft[] = [];
   for (const a of aggregate(rows.runs, (r) => `${r.job_id ?? ''}|${r.run_id ?? ''}`).values()) {
     const jobId = a.first.job_id ?? '';
@@ -172,6 +180,7 @@ export function historyDrafts(rows: HistoryRows, items: Item[], host: string, _m
       key: `j:${jobId}`,
       startTime: a.start,
       durationSec: secs(a.start, a.end),
+      ...(queued.has(`${jobId}|${runId}`) ? { queuedSec: queued.get(`${jobId}|${runId}`) } : {}),
       ntasks: tasks ? tasks.length : ntasksOf(jobId, runId),
       failed,
       runAs: item.runAs ?? '',

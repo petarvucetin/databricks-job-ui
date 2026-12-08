@@ -252,7 +252,7 @@ describe('replay of run history from system tables', () => {
     const [{ res, rec }] = await recordHistory(['s-hist']);
     expect(res.history).toEqual({ source: 'system-tables', days: 90 });
     expect(res.runs.map((r) => r.id)).toEqual(expect.arrayContaining([9001, 9002]));
-    expect(rec.calls.filter((c) => c.method === 'executeStatement')).toHaveLength(5); // probe + 4 history queries
+    expect(rec.calls.filter((c) => c.method === 'executeStatement')).toHaveLength(6); // probe + 5 history queries
     expect(rec.calls.some((c) => c.method === 'workspaceId')).toBe(true);
     const file = await roundTrip([rec], WAREHOUSE);
     const notes: string[] = [];

@@ -248,6 +248,7 @@ export function jobDraft(run: jobs.BaseRun, now: number, diag: Diag = noDiag, ho
     key: run.job_id !== undefined ? `j:${run.job_id}` : `r:${run.run_name ?? ''}`,
     startTime: start,
     durationSec: queued ? 0 : live ? Math.max(0, Math.round((now - start) / 1000)) : finishedSec(run),
+    ...(run.queue_duration !== undefined ? { queuedSec: Math.max(0, Math.round(run.queue_duration / 1000)) } : {}),
     ntasks: new Set(tasks.map((t) => t.task_key)).size,
     failed,
     runAs: run.creator_user_name ?? '',

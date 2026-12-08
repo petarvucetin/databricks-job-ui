@@ -49,6 +49,19 @@ GROUP BY job_id, job_run_id, run_id, task_key
 HAVING ${FINAL}`;
 
 /**
+ * Queue time of the runs JOB_RUNS_SQL keeps (same parameters). Its own query, so a table without the column (or any
+ * other failure) costs only the queue times. MAX over a run's slices; NULL = not recorded.
+ */
+export const QUEUE_SQL = `WITH kept_runs AS (
+${JOB_RUNS_SQL}
+)
+SELECT job_id, run_id, MAX(queue_duration_seconds) AS queued_sec
+FROM system.lakeflow.job_run_timeline
+${WINDOW}
+  AND (job_id, run_id) IN (SELECT job_id, run_id FROM kept_runs)
+GROUP BY job_id, run_id`;
+
+/**
  * job_tasks is SCD2: the latest row per (job_id, task_key), dropped when that row records a deletion. Only the jobs of
  * the runs JOB_RUNS_SQL keeps (same parameters), so the result stays bounded by the history window and cap.
  */
