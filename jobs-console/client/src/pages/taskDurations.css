@@ -1,0 +1,43 @@
+/* Task durations view, ported from docs/design/mockups/task-durations.html. */
+.td-head { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 10px 24px; border-bottom: 1px solid var(--rule); }
+.td-head h2 { margin: 0; font-size: 14px; font-weight: 600; font-family: var(--mono); overflow-wrap: anywhere; }
+.td-back { border: 0; background: none; padding: 0; font: inherit; color: var(--ink-2); cursor: pointer; }
+.td-back:hover { color: var(--ink); }
+.td-sum { color: var(--ink-3); font-size: 12px; }
+.td-right { margin-left: auto; display: flex; gap: 10px; }
+.td-seg { display: inline-flex; border: 1px solid var(--rule); border-radius: 999px; overflow: hidden; background: var(--sheet); }
+.td-seg button { padding: 4px 12px; border: 0; background: none; font: inherit; color: var(--ink-2); cursor: pointer; }
+.td-seg button + button { border-left: 1px solid var(--rule); }
+.td-seg button.on { background: var(--wash-amber); color: var(--ink); font-weight: 500; }
+
+.td-body { display: flex; align-items: flex-start; }
+.td-main { flex: 1; min-width: 0; display: flex; gap: 8px; padding: 12px 24px 24px; }
+.td-tasks { flex: none; width: 200px; max-height: 460px; overflow-y: auto; margin: 0; padding: 0; list-style: none; }
+.td-tasks button { display: grid; grid-template-columns: 16px minmax(0, 1fr); column-gap: 8px; align-items: center; width: 100%; padding: 3px 8px; border: 0; border-radius: 5px; background: none; font: inherit; text-align: left; cursor: pointer; }
+.td-tasks button:hover { background: var(--wash-sand); }
+.td-tasks button.on { background: var(--wash-amber); font-weight: 600; }
+.td-name { font-family: var(--mono); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.td-typ { grid-column: 2; font-size: 11px; font-weight: 400; color: var(--ink-3); }
+
+.td-plot { flex: 1; min-width: 0; overflow: hidden; }
+.td-plot svg { display: block; overflow: visible; }
+.td-plot text { font-size: 11px; fill: var(--ink-3); }
+.td-grid { stroke: var(--rule); stroke-width: 1; }
+.td-pt { cursor: pointer; }
+.td-hit { fill: transparent; }
+.td-sel { fill: none; stroke: var(--ink); stroke-width: 1.5; }
+.td-x { fill: none; stroke: var(--red); stroke-width: 2; }
+.td-tip { position: fixed; z-index: 20; pointer-events: none; max-width: 340px; padding: 5px 9px; border-radius: 6px; background: var(--ink); color: #fff; font-size: 12px; overflow-wrap: anywhere; }
+
+.td-side { position: sticky; top: 0; display: flex; flex-direction: column; box-sizing: border-box; width: 44%; max-width: 640px; height: 100vh; padding: 12px 24px 20px 16px; border-left: 1px solid var(--rule); background: var(--sheet); }
+.td-ph { display: flex; align-items: baseline; gap: 10px; }
+.td-ph b { font-family: var(--mono); overflow-wrap: anywhere; }
+.td-ph span { font-size: 12px; color: var(--ink-2); }
+.td-x-btn { margin-left: auto; border: 0; background: none; font: inherit; cursor: pointer; }
+.td .td-side .logh { margin-top: 10px; }
+.td .td-side .log { flex: 1 1 auto; max-height: none; min-height: 0; }
+
+@media (max-width: 900px) {
+  .td-body { flex-direction: column; align-items: stretch; }
+  .td-side { position: static; width: auto; max-width: none; height: 70vh; border-left: 0; border-top: 1px solid var(--rule); }
+}
