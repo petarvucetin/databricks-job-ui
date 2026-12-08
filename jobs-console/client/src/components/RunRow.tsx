@@ -134,7 +134,7 @@ export function RunRow({ run, history, nowMs, loadedAt, asOf, selected, onSelect
             <span className="rr-n">{nRuns}</span>
             <span className="rr-avg-t" data-c="14">average <em>{stat.average}</em></span>
             {range && <span className="rr-avg-t rr-range">min <em>{dur(range.min)}</em> max <em>{dur(range.max)}</em></span>}
-            {avgQueued !== null && <span className="rr-avg-t rr-queued">average queued <em>{dur(avgQueued)}</em></span>}
+            {avgQueued !== null && avgQueued > 0 && <span className="rr-avg-t rr-queued">average queued <em>{dur(avgQueued)}</em></span>}
           </button>
           {openTasks && (
             <button type="button" className="rr-tasks" onClick={(e) => { e.stopPropagation(); openTasks(run.name); }}>Task durations →</button>
