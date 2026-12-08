@@ -117,7 +117,8 @@ describe('one row per job', () => {
     expect(latestPerJob([old, recent, other].filter((r) => passes(r, f))).map((r) => r.id)).toEqual([50]);
   });
 
-  it('Failed lists a job only when its latest run failed; otherwise the job shows its latest run', () => {
+  // A silent bug here hides jobs that failed from the operator who asked to see failures.
+  it('Failed lists every job with a failed or partial run, showing its newest such run', () => {
     const w = { from: 0, to: end };
     const failedThenOk = [
       makeRun({ id: 60, name: 'a', kind: 'failed', startTime: 1000, durationSec: 2000 }),
@@ -127,9 +128,18 @@ describe('one row per job', () => {
       makeRun({ id: 62, name: 'b', kind: 'succeeded', startTime: 1000 }),
       makeRun({ id: 63, name: 'b', kind: 'failed', startTime: 5000 }),
     ];
-    const runs = [...failedThenOk, ...okThenFailed];
-    expect(jobRows(runs, { ...base, window: w, statuses: ['failed'] }).map((r) => r.id)).toEqual([63]);
-    expect(jobRows(runs, { ...base, window: w, statuses: ['failed', 'succeeded'] }).map((r) => r.id).sort()).toEqual([61, 63]);
+    const partialThenOk = [
+      makeRun({ id: 64, name: 'c', kind: 'succeeded', result: 'partial', startTime: 1000 }),
+      makeRun({ id: 65, name: 'c', kind: 'succeeded', result: 'succeeded', startTime: 5000 }),
+    ];
+    const neverFailed = [makeRun({ id: 66, name: 'd', kind: 'succeeded', result: 'succeeded', startTime: 5000 })];
+    const runs = [...failedThenOk, ...okThenFailed, ...partialThenOk, ...neverFailed];
+    const ids = (statuses: ('failed' | 'succeeded')[]) => jobRows(runs, { ...base, window: w, statuses }).map((r) => r.id).sort();
+    expect(ids(['failed'])).toEqual([60, 63, 64]);
+    // With Succeeded on too, a job whose latest run passes shows that latest run.
+    expect(ids(['failed', 'succeeded'])).toEqual([61, 63, 65, 66]);
+    // Without Failed, an older failure doesn't bring a job back.
+    expect(jobRows(failedThenOk, { ...base, window: w, statuses: ['running'] })).toEqual([]);
   });
 });
 

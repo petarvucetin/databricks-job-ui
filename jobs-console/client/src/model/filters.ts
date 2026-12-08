@@ -111,13 +111,22 @@ export function passes(r: Run, f: Filters): boolean {
   return passesExceptStatus(r, f) && matchesQuery(r, f.query) && passesStatus(r, f);
 }
 
+/** A run that failed, or finished with some of its tasks failed. */
+const hasFailure = (r: Run): boolean => r.kind === 'failed' || r.result === 'partial';
+
 /**
- * The list rows: each job's latest run among the runs the other filters let through, kept only when that latest run
- * has a selected status. So Failed lists a job only when its last run failed, and a job that failed earlier but has
- * since run again shows that newer run (and its runtime), not the old failure.
+ * The list rows: each job's latest run among the runs the other filters let through, kept when that latest run has a
+ * selected status. With Failed selected, a job whose latest run doesn't pass but which failed (or partly failed)
+ * earlier is listed too, showing its newest such run. Other statuses only look at the latest run.
  */
 export function jobRows(runs: Run[], f: Filters): Run[] {
-  return latestPerJob(runs.filter((r) => passesExceptStatus(r, f) && matchesQuery(r, f.query))).filter((r) => passesStatus(r, f));
+  const matching = runs.filter((r) => passesExceptStatus(r, f) && matchesQuery(r, f.query));
+  const failures = new Map(f.statuses.includes('failed') ? latestPerJob(matching.filter(hasFailure)).map((r) => [r.name, r]) : []);
+  return latestPerJob(matching).flatMap((r) => {
+    if (passesStatus(r, f)) return [r];
+    const failed = failures.get(r.name);
+    return failed ? [failed] : [];
+  });
 }
 
 export function autoStatuses(runs: Run[], f: Filters): RunKind[] {
