@@ -73,6 +73,9 @@ function Chart({ chart, colour, focus, fit, selected, onPick }: {
   const yTicks = Array.from({ length: Math.floor(max / step) + 1 }, (_, i) => i * step);
   const every = Math.max(1, Math.round(n / Math.max(2, Math.floor((width - LEFT) / 140))));
   const dense = n > 60;
+  const labelled = runs.map((r, i) => ({ r, i })).filter(({ i }) => (n - 1 - i) % every === 0);
+  // Several runs on one day would repeat its date, so then every label carries the time.
+  const timed = new Set(labelled.map(({ r }) => dayLabel(r.startTime).full)).size < labelled.length;
   // The highlighted task is drawn last, on top.
   const order = [...tasks].sort((a, b) => Number(a.key === focus) - Number(b.key === focus));
 
@@ -109,9 +112,9 @@ function Chart({ chart, colour, focus, fit, selected, onPick }: {
             <text x={LEFT - 8} y={y(v) + 4} textAnchor="end">{tickLabel(v)}</text>
           </g>
         ))}
-        {runs.map((r, i) => ((n - 1 - i) % every ? null : (
-          <text key={r.id} x={Math.min(x(i), width - 22)} y={PLOT_H + 22} textAnchor="middle">{dayLabel(r.startTime).full}</text>
-        )))}
+        {labelled.map(({ r, i }) => (
+          <text key={r.id} x={Math.min(x(i), width - (timed ? 38 : 22))} y={PLOT_H + 22} textAnchor="middle">{timed ? fmtStart(r.startTime) : dayLabel(r.startTime).full}</text>
+        ))}
         {order.map((task) => {
           const index = tasks.indexOf(task);
           const slot = colour.get(task.key) ?? index;
