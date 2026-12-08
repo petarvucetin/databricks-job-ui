@@ -15,7 +15,7 @@
 .rr-hist { grid-column: 3; grid-row: 2; min-width: 0; }
 .rr-hist-t { display: flex; align-items: baseline; gap: 8px; margin: 0; padding: 1px 6px 1px 2px; border: 0; border-radius: 4px; background: none; font: inherit; cursor: pointer; }
 .rr-hist-t:hover { background: var(--wash-sand); }
-.rr-hist-h { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+.rr-hist-h { display: flex; align-items: baseline; gap: 4px 12px; white-space: nowrap; }
 .rr-tasks { margin: 0; padding: 1px 6px; border: 0; border-radius: 4px; background: none; font: inherit; font-size: 12px; color: var(--blue); cursor: pointer; }
 .rr-tasks:hover { background: var(--wash-sand); text-decoration: underline; }
 .rr.hist-open .rr-hist-t { margin-bottom: 3px; }
