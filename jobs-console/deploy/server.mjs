@@ -234183,6 +234183,13 @@ const toCause = (c) => ({
 	code: c.code,
 	detail: c.detail
 });
+/** Queue time of a mock job run: most never waited, some seconds, a few minutes. From the id, so no random draws move. */
+function queuedOf(id) {
+	const h = Math.imul(id, 2654435761) >>> 0;
+	const bucket = h % 100;
+	if (bucket < 70) return 0;
+	return bucket < 85 ? 5 + (h >>> 8) % 50 : 70 + (h >>> 8) % 830;
+}
 function generateRuns(tzOffsetMin = DEFAULT_TZ_OFFSET_MIN$1) {
 	const drafts = [];
 	let id = 0;
@@ -234392,6 +234399,7 @@ function generateRuns(tzOffsetMin = DEFAULT_TZ_OFFSET_MIN$1) {
 			cause: toCause(d.cause),
 			startTime: minuteToMs(d.startMin, tzOffsetMin),
 			durationSec: d.total,
+			...d.type === "job" && d.kind !== "queued" ? { queuedSec: queuedOf(d.id) } : {},
 			usualSec: d.usual,
 			ntasks: d.ntasks,
 			failed,
@@ -235453,6 +235461,7 @@ function jobDraft(run, now, diag = noDiag, host) {
 		key: run.job_id !== void 0 ? `j:${run.job_id}` : `r:${run.run_name ?? ""}`,
 		startTime: start,
 		durationSec: queued ? 0 : live ? Math.max(0, Math.round((now - start) / 1e3)) : finishedSec(run),
+		...run.queue_duration !== void 0 ? { queuedSec: Math.max(0, Math.round(run.queue_duration / 1e3)) } : {},
 		ntasks: new Set(tasks.map((t) => t.task_key)).size,
 		failed,
 		runAs: run.creator_user_name ?? "",
@@ -236375,6 +236384,10 @@ function historyDrafts(rows, items, host, _me) {
 	const jobTaskCount = /* @__PURE__ */ new Map();
 	if (!rows.tasks) for (const d of rows.deps ?? []) jobTaskCount.set(d.job_id ?? "", (jobTaskCount.get(d.job_id ?? "") ?? 0) + 1);
 	const ntasksOf = (jobId, runId) => rows.tasks ? new Set((tasksOf.get(`${jobId}|${runId}`) ?? []).map((t) => t.first.task_key ?? "")).size : jobTaskCount.get(jobId) ?? 0;
+	const queued = new Map((rows.queue ?? []).flatMap((q) => {
+		const sec = q.queued_sec ? Number(q.queued_sec) : NaN;
+		return Number.isFinite(sec) ? [[`${q.job_id ?? ""}|${q.run_id ?? ""}`, Math.max(0, Math.round(sec))]] : [];
+	}));
 	const out = [];
 	for (const a of aggregate(rows.runs, (r) => `${r.job_id ?? ""}|${r.run_id ?? ""}`).values()) {
 		const jobId = a.first.job_id ?? "";
@@ -236399,6 +236412,7 @@ function historyDrafts(rows, items, host, _me) {
 			key: `j:${jobId}`,
 			startTime: a.start,
 			durationSec: secs(a.start, a.end),
+			...queued.has(`${jobId}|${runId}`) ? { queuedSec: queued.get(`${jobId}|${runId}`) } : {},
 			ntasks: tasks ? tasks.length : ntasksOf(jobId, runId),
 			failed,
 			runAs: item.runAs ?? "",
@@ -236689,6 +236703,18 @@ ${WINDOW}
 GROUP BY job_id, job_run_id, run_id, task_key
 HAVING ${FINAL}`;
 /**
+* Queue time of the runs JOB_RUNS_SQL keeps (same parameters). Its own query, so a table without the column (or any
+* other failure) costs only the queue times. MAX over a run's slices; NULL = not recorded.
+*/
+const QUEUE_SQL = `WITH kept_runs AS (
+${JOB_RUNS_SQL}
+)
+SELECT job_id, run_id, MAX(queue_duration_seconds) AS queued_sec
+FROM system.lakeflow.job_run_timeline
+${WINDOW}
+  AND (job_id, run_id) IN (SELECT job_id, run_id FROM kept_runs)
+GROUP BY job_id, run_id`;
+/**
 * job_tasks is SCD2: the latest row per (job_id, task_key), dropped when that row records a deletion. Only the jobs of
 * the runs JOB_RUNS_SQL keeps (same parameters), so the result stays bounded by the history window and cap.
 */
@@ -236717,9 +236743,10 @@ LIMIT CAST(:max_runs AS INT)`;
 //#endregion
 //#region server/data/systables/history.ts
 /**
-* Runs that started in [from, to) from system tables: the four history queries at once, within `dl`, mapped against
+* Runs that started in [from, to) from system tables: the history queries at once, within `dl`, mapped against
 * the reading identity's items. A failing or timed-out job-runs or pipeline-updates query answers the reason instead
-* (the caller falls back to the API); a failing task-runs or dependencies query only costs the task detail (finding 2b).
+* (the caller falls back to the API); a failing task-runs or dependencies query only costs the task detail (finding 2b),
+* and a failing queue query only the queue times.
 */
 async function readHistory(o) {
 	const { api, warehouseId, dl } = o;
@@ -236730,11 +236757,12 @@ async function readHistory(o) {
 		max_runs: String(o.maxRuns)
 	};
 	const settle = (p) => p.catch((e) => sqlFailure(e));
-	const [runs, tasks, deps, updates] = await Promise.all([
+	const [runs, tasks, deps, updates, queue] = await Promise.all([
 		settle(runSql(api, warehouseId, JOB_RUNS_SQL, params, dl)),
 		settle(runSql(api, warehouseId, TASK_RUNS_SQL, params, dl)),
 		settle(runSql(api, warehouseId, TASK_DEPS_SQL, params, dl)),
-		settle(runSql(api, warehouseId, PIPELINE_UPDATES_SQL, params, dl))
+		settle(runSql(api, warehouseId, PIPELINE_UPDATES_SQL, params, dl)),
+		settle(runSql(api, warehouseId, QUEUE_SQL, params, dl))
 	]);
 	const failed = (r) => r === TIMEOUT ? {
 		reason: "timed out",
@@ -236751,7 +236779,8 @@ async function readHistory(o) {
 			runs,
 			updates,
 			...Array.isArray(tasks) ? { tasks } : {},
-			...Array.isArray(deps) ? { deps } : {}
+			...Array.isArray(deps) ? { deps } : {},
+			...Array.isArray(queue) ? { queue } : {}
 		}, o.items, o.host, "");
 		const updateIds = new Map(updates.map((u) => [pipelineNumber(u.update_id ?? ""), u.update_id ?? ""]));
 		const refs = [];
