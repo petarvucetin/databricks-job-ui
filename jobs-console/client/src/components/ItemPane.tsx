@@ -7,6 +7,7 @@ import { dayTime, durShort } from '../model/history';
 import { nextWhen } from '../model/schedule';
 import { splitName } from '../model/rowView';
 import { CopyButton } from './CopyButton';
+import { useTaskDurationsLink } from '../hooks/useTaskDurationsLink';
 import './runrow.css';
 
 const RECENT = 30;
@@ -71,6 +72,7 @@ export function ItemPane({ item, runs, now, onClose, onSeeRuns, onOpenRun }: {
 }) {
   const { prefix, rest: bare } = splitName(item.name);
   const recent = runsFor(item, runs).slice(-RECENT);
+  const openTasks = useTaskDurationsLink();
   const pill = pillOf(item, now);
   const next = startsOf(item, now, now + 8 * 24 * 3600e3)[0];
   const tags = Object.entries(item.tags);
@@ -131,7 +133,11 @@ export function ItemPane({ item, runs, now, onClose, onSeeRuns, onOpenRun }: {
           : <span className="h-none">No runs in the loaded window.</span>}
       </div>
       <Structure key={key} item={item} />
-      <div className="see"><button type="button" onClick={() => onSeeRuns(item.name)}>See runs →</button></div>
+      <div className="see">
+        {/* The view matches runs by name, so pass the name the newest run carries. */}
+        {openTasks && <button type="button" className="alt" onClick={() => openTasks(recent.at(-1)?.name ?? item.name)}>Task durations →</button>}
+        <button type="button" onClick={() => onSeeRuns(item.name)}>See runs →</button>
+      </div>
     </>
   );
 }

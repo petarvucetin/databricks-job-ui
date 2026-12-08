@@ -158,6 +158,9 @@
 .jobs .see { display: flex; justify-content: flex-end; padding: 14px 20px 20px; }
 .jobs .see button { border: 1px solid var(--ink); background: var(--ink); color: var(--sheet); padding: 6px 16px; border-radius: 999px; cursor: pointer; font: inherit; font-weight: 500; }
 .jobs .see button:hover { background: #3d342d; }
+.jobs .see { gap: 10px; }
+.jobs .see button.alt { background: var(--sheet); color: var(--ink); }
+.jobs .see button.alt:hover { background: var(--wash-sand); }
 
 /* States */
 .jobs .state { padding: 60px 24px; text-align: center; color: var(--ink-2); }

@@ -7,6 +7,7 @@ import {
 import { ROW_HISTORY_MAX, dayTime, durShort, durationRange, historyStats, visibleHistory } from '../model/history';
 import { TitleLink } from './TitleLink';
 import { CopyButton } from './CopyButton';
+import { useTaskDurationsLink } from '../hooks/useTaskDurationsLink';
 import './runrow.css';
 
 const RESULT_LABEL = { succeeded: 'succeeded', failed: 'failed', cancelled: 'cancelled', partial: 'partially succeeded' } as const;
@@ -45,6 +46,7 @@ export function RunRow({ run, history, nowMs, loadedAt, asOf, selected, onSelect
 }) {
   const [showHist, setShowHist] = useState(historyOpen);
   const boxesRef = useRef<HTMLDivElement>(null);
+  const openTasks = useTaskDurationsLink();
   // Newest runs are on the right: open the history scrolled to them. Only on opening, so a live row's ticks don't jump it back.
   useLayoutEffect(() => {
     const el = boxesRef.current;
@@ -112,21 +114,26 @@ export function RunRow({ run, history, nowMs, loadedAt, asOf, selected, onSelect
         {target && <span className="rr-tgt" data-c="19">{target.kind} <b>{target.who}</b>{target.who && <CopyButton value={target.who} label="target" />}</span>}
       </div>
       <div className="rr-hist" data-c="12">
-        <button
-          type="button"
-          className="rr-hist-t"
-          aria-expanded={showHist}
-          onClick={(e) => {
-            e.stopPropagation();
-            setShowHist((v) => !v);
-          }}
-        >
-          <span className="rr-chev" aria-hidden="true">{showHist ? '▾' : '▸'}</span>
-          <span>Run history</span>
-          <span className="rr-n">{nRuns}</span>
-          <span className="rr-avg-t" data-c="14">average <em>{stat.average}</em></span>
-          {range && <span className="rr-avg-t rr-range">min <em>{dur(range.min)}</em> max <em>{dur(range.max)}</em></span>}
-        </button>
+        <div className="rr-hist-h">
+          <button
+            type="button"
+            className="rr-hist-t"
+            aria-expanded={showHist}
+            onClick={(e) => {
+              e.stopPropagation();
+              setShowHist((v) => !v);
+            }}
+          >
+            <span className="rr-chev" aria-hidden="true">{showHist ? '▾' : '▸'}</span>
+            <span>Run history</span>
+            <span className="rr-n">{nRuns}</span>
+            <span className="rr-avg-t" data-c="14">average <em>{stat.average}</em></span>
+            {range && <span className="rr-avg-t rr-range">min <em>{dur(range.min)}</em> max <em>{dur(range.max)}</em></span>}
+          </button>
+          {openTasks && (
+            <button type="button" className="rr-tasks" onClick={(e) => { e.stopPropagation(); openTasks(run.name); }}>Task durations →</button>
+          )}
+        </div>
         {!showHist && stats.length > 0 && (
           <div className="rr-stats" data-c="20">
             {stats.map((s) => <span key={s.key} className={`rs ${s.key}`}><b>{s.n}</b> {s.key}</span>)}
