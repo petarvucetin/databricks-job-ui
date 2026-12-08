@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Jobs console — Queue time (mockup)</title>
+<style>
+:root{--paper:#f6f0e7;--sheet:#fffdf9;--ink:#27211c;--ink-2:#5b524a;--ink-3:#948a80;--rule:#e6ddd2;--red:#d6452f;--green:#2c8c6a;--blue:#2f6fb3;--queue:#6a4fb0;--wash-green:#e3f2ea;--wash-red:#fbe7e1;--mono:"IBM Plex Mono",ui-monospace,Consolas,monospace}
+body{margin:0;padding:24px;background:var(--sheet);color:var(--ink);font:13.5px/1.45 "IBM Plex Sans",system-ui,sans-serif;max-width:1100px}
+h2{font-size:12px;text-transform:uppercase;letter-spacing:.07em;color:var(--ink-3);margin:30px 0 8px}
+.card{border:1px solid var(--rule);border-radius:8px;padding:14px 18px}
+.name{font:15px var(--mono)}
+.title{margin:8px 0 6px;color:var(--ink-2)}
+.title b{color:var(--ink)}
+.q{color:var(--queue)}
+.boxes{display:flex;gap:3px}
+.box{width:50px;text-align:center;border:1px solid #bfe0d0;background:var(--wash-green);color:var(--green);border-radius:4px;padding:3px 0 0;font-weight:600;font-size:12px;overflow:hidden}
+.box.f{background:var(--wash-red);border-color:#f0c2b8;color:var(--red)}
+.box small{display:block;font-weight:400;font-size:10px;opacity:.8}
+.box i{display:block;height:3px;margin-top:2px;background:transparent}
+.box i.on{background:var(--queue)}
+.bars{display:grid;grid-template-columns:110px 1fr 80px;gap:6px 12px;align-items:center;color:var(--ink-2)}
+.bar{height:6px;border-radius:3px;background:#c8b8a8}
+svg{display:block;width:100%}
+svg text{font:11px "IBM Plex Sans",sans-serif;fill:var(--ink-3)}
+.note{color:var(--ink-3);font-size:12px;margin-top:8px}
+</style>
+</head>
+<body>
+<h2>1 · Run history</h2>
+<div class="card">
+  <div class="name">finance_gl_daily_load</div>
+  <div class="title">▾ Run history <b>8</b> &nbsp; average <b>17m 58s</b> &nbsp; <span class="q">average queued <b class="q">2m 10s</b></span></div>
+  <div class="boxes" id="boxes"></div>
+  <div class="note">A purple underline marks a run that waited more than a minute. Hover a box for the exact time.</div>
+</div>
+
+<h2>2 · Run drawer, Run panel</h2>
+<div class="card">
+  <div class="bars">
+    <span>this run</span><div class="bar" style="width:92%;background:#83c7a8"></div><b>19m 13s</b>
+    <span>last run</span><div class="bar" style="width:82%"></div><span>17m 05s</span>
+    <span>usual</span><div class="bar" style="width:86%"></div><span>17m 58s</span>
+    <span class="q">queued</span><div class="bar" style="width:31%;background:var(--queue)"></div><b class="q">6m 30s</b>
+  </div>
+</div>
+
+<h2>3 · Task durations: a queue strip under the chart, same runs along the bottom</h2>
+<div class="card"><svg id="chart" height="360" viewBox="0 0 1060 360"></svg></div>
+
+<script>
+const NS='http://www.w3.org/2000/svg';
+const el=(n,a,p,t)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);if(t!=null)e.textContent=t;p.appendChild(e);return e};
+const Q=[0,0,390,20,0,95,700,0];
+document.getElementById('boxes').innerHTML=Q.map((q,i)=>`<div class="box${i===5?' f':''}" title="${q?`queued ${Math.floor(q/60)}m ${q%60}s`:'not queued'}">${16+(i*3)%7}m<small>${i+1}/06:00</small><i class="${q>60?'on':''}"></i></div>`).join('');
+let s=5;const rnd=()=>(s=(s*16807)%2147483647)/2147483647;
+const svg=document.getElementById('chart'),N=40,x=i=>60+i*(990/(N-1));
+for(const [v,l] of [[0,'0'],[300,'5m'],[600,'10m'],[900,'15m']]){const y=230-v/900*210;el('line',{x1:55,x2:1055,y1:y,y2:y,stroke:'#e6ddd2'},svg);el('text',{x:48,y:y+4,'text-anchor':'end'},svg,l)}
+for(const [base,c] of [[220,'#257de0'],[520,'#f47230'],[780,'#00b894']]){
+  const pts=Array.from({length:N},(_,i)=>[x(i),230-base*(.88+rnd()*.24)/900*210]);
+  el('path',{d:pts.map((p,i)=>(i?'L':'M')+p).join(''),fill:'none',stroke:c,'stroke-width':1.6},svg);
+  pts.forEach(p=>el('circle',{cx:p[0],cy:p[1],r:3,fill:c},svg));
+}
+el('text',{x:60,y:262,style:'fill:#6a4fb0;font-weight:600'},svg,'Queued before the run');
+for(const [v,l] of [[0,'0'],[600,'10m']]){const y=335-v/700*60;el('line',{x1:55,x2:1055,y1:y,y2:y,stroke:'#e6ddd2'},svg);el('text',{x:48,y:y+4,'text-anchor':'end'},svg,l)}
+for(let i=0;i<N;i++){const q=i%11===6?600:i%7===3?240:rnd()<.2?45:0;if(!q)continue;const h=q/700*60;const r=el('rect',{x:x(i)-5,y:335-h,width:10,height:h,rx:2,fill:'#6a4fb0'},svg);el('title',{},r,`queued ${Math.floor(q/60)}m ${q%60}s`)}
+for(let i=3;i<N;i+=9)el('text',{x:x(i),y:354,'text-anchor':'middle'},svg,new Date(2026,9,30+i).toLocaleDateString('en-GB',{day:'numeric',month:'short'}));
+</script>
+</body>
+</html>
