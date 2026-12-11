@@ -16,7 +16,8 @@
 .td-tasks button { display: grid; grid-template-columns: 16px minmax(0, 1fr); column-gap: 8px; align-items: center; width: 100%; padding: 3px 8px; border: 0; border-radius: 5px; background: none; font: inherit; text-align: left; cursor: pointer; }
 .td-tasks button:hover { background: var(--wash-sand); }
 .td-tasks button.on { background: var(--wash-amber); font-weight: 600; }
-.td-name { font-family: var(--mono); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.td-tasks button svg { align-self: start; margin-top: 5px; }
+.td-name { font-family: var(--mono); font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
 .td-typ { grid-column: 2; font-size: 11px; font-weight: 400; color: var(--ink-3); }
 
 .td-plot { flex: 1; min-width: 0; overflow: hidden; }

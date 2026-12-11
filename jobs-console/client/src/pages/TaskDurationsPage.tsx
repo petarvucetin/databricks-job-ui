@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import type { Run, RunsResponse } from '../../../shared/domain/types';
 import { dayLabel, dur, fmtStart } from '../../../shared/domain/format';
 import type { RunsData } from '../hooks/useRunsData';
@@ -28,6 +28,18 @@ const QUEUE_BASE = 100;
 const QUEUE_H = 56;
 
 const tickLabel = (sec: number) => (sec ? dur(sec).replace(/ 00[ms]$/, '') : '0');
+
+/** The name with a line-break opportunity after each separator, so a long snake_case name wraps between its words. */
+function wrappable(name: string): ReactNode[] {
+  const out: ReactNode[] = [];
+  let at = 0;
+  for (const part of name.split(/(?<=[_.\-/])/)) {
+    if (at) out.push(<wbr key={at} />);
+    out.push(part);
+    at += part.length;
+  }
+  return out;
+}
 
 interface Selection { runId: number; task: string }
 interface Tip { x: number; y: number; text: string }
@@ -245,7 +257,7 @@ function View({ data, name, backLabel, onBack }: { data: RunsResponse; name: str
                   <li key={t.key}>
                     <button type="button" className={focus === t.key ? 'on' : ''} aria-pressed={focus === t.key} title={t.key} onClick={() => setPicked(focus === t.key ? null : t.key)}>
                       <svg width="16" height="8" aria-hidden="true"><line x1="0" x2="16" y1="4" y2="4" stroke={hue(slot)} strokeWidth="4" strokeDasharray={dash(slot)} /></svg>
-                      <span className="td-name">{t.key}</span>
+                      <span className="td-name">{wrappable(t.key)}</span>
                       <span className="td-typ">typical {dur(t.medianSec)}</span>
                     </button>
                   </li>
